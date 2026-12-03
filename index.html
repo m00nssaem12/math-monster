@@ -188,7 +188,7 @@ textarea.tx{width:100%;height:90px;font-size:12px;padding:6px;border:3px solid #
 .shot{position:absolute;top:50%;font-size:34px;z-index:4;pointer-events:none}
 .pp2fx{position:absolute;z-index:4;pointer-events:none;image-rendering:pixelated}
 .side.awake .mon{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px var(--aw,#ffd23f)) drop-shadow(0 0 16px var(--aw,#ffd23f)) brightness(1.08)!important}
-#tClouds{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}#tClouds img{position:absolute;left:0;image-rendering:pixelated;opacity:.55;animation:tcloud linear infinite}#title .wrap{position:relative;z-index:1}
+#tBg{position:fixed;inset:0;z-index:0;image-rendering:pixelated;pointer-events:none}#tClouds{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}#tClouds img{position:absolute;left:0;image-rendering:pixelated;opacity:.55;animation:tcloud linear infinite}#title .wrap{position:relative;z-index:1}
 @keyframes tcloud{from{transform:translateX(-40vw)}to{transform:translateX(110vw)}}
 .arrbtn{width:80px;height:54px;flex:none;border:0;padding:0;background:center/100% 100% no-repeat;image-rendering:pixelated;cursor:pointer}.arrbtn:disabled{opacity:.4}.shot.r{left:24%;animation:shotR .3s linear forwards}.shot.l{right:24%;animation:shotL .3s linear forwards}
 @keyframes shotR{to{transform:translateX(min(44vw,320px)) rotate(240deg) scale(1.3)}}@keyframes shotL{to{transform:translateX(max(-44vw,-320px)) rotate(-240deg) scale(1.3)}}
@@ -3635,10 +3635,10 @@ function cine(panels,{skip=true}={}){return new Promise(done=>{
   $('#cineS').style.display=skip?'block':'none';const tb=$('#cineT');let pi=-1,li=0,sw=false,t0=0,ty=null,tm=null,over=false,bgImg=null,chap=null;
   const paint=()=>{const p=panels[pi];if(!p)return;const t=(performance.now()-t0)/1000;if(p.art)CINE_ART[p.art](g,t);else if(bgImg&&bgImg.complete)g.drawImage(bgImg,0,0,240,160);};
   const line=()=>{const[w,x]=panels[pi].lines[li];$('#cineW').textContent=w||'';$('#cineW').style.display=w?'block':'none';$('#cineL').innerHTML=josaFix(esc(sv&&sv.name?nameIn(x):x));speak($('#cineL').textContent);ty=typeInto($('#cineL'));tb.classList.toggle('typing',ty.active());ty.done.then(()=>tb.classList.remove('typing'));};
-  const panel=async()=>{const np=pi+1;chap&&chap.remove();chap=null;if(np>=panels.length)return finish();sw=true;box.classList.add('swap');await sleep(np?260:60);pi=np;li=0;sw=false;t0=performance.now();const p=panels[pi];if(p.arena!=null){bgImg=new Image();bgImg.src=pxArena(p.arena);}paint();void box.offsetWidth;box.classList.remove('swap');
+  const panel=async()=>{const np=pi+1;chap&&chap.remove();chap=null;if(np>=panels.length)return finish();sw=true;box.classList.add('swap');await sleep(np?260:60);if(over)return; /* 넘어가는 사이에 건너뛰면 다음 장면을 그리지 않는다 */pi=np;li=0;sw=false;t0=performance.now();const p=panels[pi];if(p.arena!=null){bgImg=new Image();bgImg.src=pxArena(p.arena);}paint();void box.offsetWidth;box.classList.remove('swap');
     if(p.title){tb.style.visibility='hidden';chap=document.createElement('div');chap.className='chap';chap.innerHTML=`<small>${esc(p.sub||'')}</small><b>${esc(p.title)}</b>`;box.appendChild(chap);tm=setTimeout(next,1700);return;}tb.style.visibility='';line();};
   const next=()=>{if(over||sw)return;clearTimeout(tm);if(ty&&ty.active()){ty.finish();return;}const p=panels[pi];if(p&&p.lines&&li+1<p.lines.length){li++;line();return;}panel();};
-  const finish=()=>{if(over)return;over=true;ttsStop();clearInterval(loop);clearTimeout(tm);if(ty)ty.finish();removeEventListener('keydown',key);chap&&chap.remove();box.classList.add('swap'); // 그림이 검게 사라진 뒤 다음 화면을 깔고, 검은 막을 걷는다
+  const finish=()=>{if(over)return;over=true;ttsStop();clearInterval(loop);clearTimeout(tm);if(ty)ty.finish();removeEventListener('keydown',key,true);chap&&chap.remove();box.classList.add('swap'); // 그림이 검게 사라진 뒤 다음 화면을 깔고, 검은 막을 걷는다
     setTimeout(()=>{done();setTimeout(()=>{box.classList.add('dim');setTimeout(()=>{box.classList.remove('on','dim','swap');tb.style.visibility='';},260);},60);},260);};
   const key=e=>{if(e.code==='Space'||e.key==='Enter'||e.code==='KeyZ'){e.preventDefault();e.stopPropagation();next();}else if((e.key==='Escape'||e.code==='KeyX')&&skip){e.preventDefault();finish();}};
   const loop=setInterval(paint,90);box._next=next;tb.onclick=next;cv2.onclick=next;$('#cineS').onclick=e=>{e.stopPropagation();finish();};addEventListener('keydown',key,true);panel();
@@ -4375,9 +4375,11 @@ function pxTitleBg(){
   hills(g,W,136,24,46,'#3a2c78',5);
   [[6,'home'],[48,'rest'],[150,'shop'],[192,'home']].forEach(([x,k],i)=>nightHouse(g,x,124+(i%2)*4,k)); // 언덕 뒤로 지붕과 창만 보인다
   hills(g,W,148,6,20,'#160f3e',11);
-  const t=$('#title');t.style.background=`url(${c.toDataURL()}) center/cover no-repeat fixed`;t.style.imageRendering='pixelated';
+  // 하늘·결정·집과 구름은 스크롤되지 않는 한 층(#tBg)에 함께 둔다. 글과 슬롯 창만 그 위로 스크롤된다
+  const t=$('#title');let bg=$('#tBg');if(!bg){bg=document.createElement('div');bg.id='tBg';t.prepend(bg);}
+  bg.style.background=`url(${c.toDataURL()}) center/cover no-repeat`;
   // Pixel Pack #2 구름이 밤하늘을 천천히 지나간다
-  if(!$('#tClouds')){const w=document.createElement('div');w.id='tClouds';w.innerHTML=[[0,6,90],[1,20,70],[2,32,110],[0,46,130]].map(([i,top,s],k)=>`<img src="data:image/png;base64,${PP2_CLOUD[i]}" alt="" style="top:${top}%;width:${[56,31,75][i]*3}px;animation-duration:${s}s;animation-delay:-${k*s/3}s">`).join('');t.prepend(w);}
+  if(!$('#tClouds')){const w=document.createElement('div');w.id='tClouds';w.innerHTML=[[0,6,90],[1,20,70],[2,32,110],[0,46,130]].map(([i,top,s],k)=>`<img src="data:image/png;base64,${PP2_CLOUD[i]}" alt="" style="top:${top}%;width:${[56,31,75][i]*3}px;animation-duration:${s}s;animation-delay:-${k*s/3}s">`).join('');bg.append(w);}
 }
 // ── 방향키로 메뉴 고르기 (▶ 커서) ──
 function pxNav(e){
