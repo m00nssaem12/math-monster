@@ -55,7 +55,7 @@ h2{font-size:20px;margin-bottom:8px}h3{font-size:17px;margin-bottom:6px}
 .hbtns{display:flex;gap:4px}
 .tkey{background:#2a2030;color:#ffd23f;border:2px solid #0c0f2a;border-radius:6px;padding:3px 6px;min-height:0;font-size:15px;white-space:nowrap;cursor:pointer;flex:none}.tkey:hover{background:#3a3048}
 body:not(.teach) #hTeach{display:none!important} /* 처음 화면의 🔑는 언제나 보인다(비밀번호로 막는다). 게임 화면의 교사 버튼은 교사 모드가 켜져 있을 때만 */
-#hTeach.on{background:#ffd23f!important;color:#2a2030!important}.hbtns button{background:#0c0f2ae0;border:2px solid #e6e9f8;border-radius:5px;padding:3px 9px;font-size:13px;color:#fff;min-height:34px}
+#hTeach.on{background:#ffd23f!important;color:#2a2030!important}#hGoal.hot{animation:goalPulse 1.2s ease-in-out infinite}@keyframes goalPulse{50%{background:#ffd23f;color:#2a2030}}.hbtns button{background:#0c0f2ae0;border:2px solid #e6e9f8;border-radius:5px;padding:3px 9px;font-size:13px;color:#fff;min-height:34px}
 #pad{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:6px 18px;touch-action:none}
 .dpad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:2px}
 .dpad button{background:#ffffff1e;border:2px solid #ffffff66;border-radius:8px;font-size:21px;color:#fff;touch-action:none}
@@ -426,7 +426,7 @@ body.land #pad{opacity:.6}
 
   <section id="world" class="scr">
     <div id="view"><canvas id="cv" width="240" height="160"></canvas>
-      <div id="hud"><div class="hchip" id="hInfo"></div><div class="hbtns"><button id="hTeach" aria-label="교사 모드">🔑</button><button id="hRun" aria-label="달리기">🚶</button><button id="hMap">🗺️</button><button id="hMenu">☰ 메뉴</button></div></div>
+      <div id="hud"><div class="hchip" id="hInfo"></div><div class="hbtns"><button id="hTeach" aria-label="교사 모드">🔑</button><button id="hRun" aria-label="달리기">🚶</button><button id="hMap">🗺️</button><button id="hGoal">⭐ 할 일</button><button id="hMenu">☰ 메뉴</button></div></div>
     </div>
     <div id="dlg" class="win"><img id="dFace" alt=""><span class="who" id="dWho"></span><span id="dText"></span> <span class="more">▼</span></div>
     <div id="pad"><div class="dpad"><button data-d="up" aria-label="위">▲</button><button data-d="left" aria-label="왼쪽">◀</button><button data-d="right" aria-label="오른쪽">▶</button><button data-d="down" aria-label="아래">▼</button></div><button id="btnA">확인</button></div>
@@ -3010,7 +3010,7 @@ function catchChance(m,ball){const mx=statOf(m).hp;return Math.max(CFG.catchMin,
 function rollIndiv(m,shinyRate=0){m.nat=pick(Object.keys(NATURES));m.hp=statOf(m).hp;if(shinyRate&&Math.random()<shinyRate)m.shiny=true;return m;}
 const mSVG=(m,o={})=>monSVG(m.sp,{...o,shiny:!!m.shiny,cls:(o.cls||'')+(m.shiny?' shiny':'')+(m.shiny&&!hasAltColor(m.sp)?' hue':'')});
 const statusTag=m=>m.st&&STATUS[m.st]?`<span class="tgi" style="background:${STATUS[m.st].c}">${STATUS[m.st].ic} ${STATUS[m.st].n}</span>`:'';
-const CFG5={fleeBase:.5,fleePerTry:.12,foePots:{gym:1,elite:2},foePotAt:.3,foePotHeal:.4,foePotUse:.7,relearnCost:100,textMs:{0:24,1:10,2:0}};
+const CFG5={fleeBase:.5,fleePerTry:.25,foePots:{gym:1,elite:2},foePotAt:.3,foePotHeal:.4,foePotUse:.7,relearnCost:100,textMs:{0:24,1:10,2:0}};
 /** 도망칠 확률: 내가 빠르면 항상 성공, 느릴수록 낮고 시도할 때마다 오른다 */
 function fleeChance(){const a=spdOf(B.me()),b=spdOf(B.foe());return a>=b?1:Math.min(1,CFG5.fleeBase*a/b+.2+CFG5.fleePerTry*((B.runs||1)-1));}
 async function applyStatus(t,side,kind){
@@ -3150,33 +3150,40 @@ function chartPage(back){
 }
 // ── 친구와 교환 ──
 // 지닌 물건은 교환 전에 가방으로 돌아온다
-const packMon=m=>({sp:m.sp,lv:m.lv,nick:m.nick||'',nat:m.nat||'calm',shiny:!!m.shiny,mv:m.moves.map(x=>x.id)});
+const packMon=m=>({sp:m.sp,lv:m.lv,nick:m.nick||'',nat:m.nat||'calm',shiny:!!m.shiny,glow:m.glow||0,xp:m.xp||0,mv:m.moves.map(x=>x.id)});
 function cleanMon(o){
   if(!o||!SP[o.sp])return null;
   const lv=Math.max(1,Math.min(CFG.maxLevel,Math.floor(+o.lv)||1)),m=makeMon(o.sp,lv,true),mv=(Array.isArray(o.mv)?o.mv:[]).filter(id=>MOVES[id]).slice(0,4);
   if(mv.length)m.moves=mv.map(id=>({id,pp:MOVES[id].pp}));
-  if(NATURES[o.nat])m.nat=o.nat;if(o.shiny===true)m.shiny=true;if(typeof o.nick==='string'&&o.nick)m.nick=o.nick.slice(0,6);m.hp=statOf(m).hp;return m;
+  if(NATURES[o.nat])m.nat=o.nat;if(o.shiny===true)m.shiny=true;if(typeof o.nick==='string'&&o.nick)m.nick=o.nick.slice(0,6);const gl=Math.floor(+o.glow)||0;if(gl>0)m.glow=Math.min(2,gl);const xp=Math.floor(+o.xp)||0;if(xp>0)m.xp=Math.min(xp,99999);m.hp=statOf(m).hp;return m;
 }
 let tradeI=null;
-const offerTag=o=>o?`${o.sp}:${o.lv}:${(o.mv||[]).join()}`:'';
+const offerTag=o=>o?`${o.sp}:${o.lv}:${(o.mv||[]).join()}:${o.nat||''}:${o.shiny?1:0}:${o.glow||0}:${o.nick||''}`:'';
+// 서버가 거절한 쓰기도 조용히 지나가지 않게 알려 준다
+const tradeSend=o=>window.MP.me(NET.code,o).catch(e=>{console.warn(e);toast(/permission/i.test(e.message||'')?'온라인 서버가 교환을 허락하지 않았어요. 선생님께 알려 주세요.':'교환 정보를 보내지 못했어요. 인터넷을 확인해 주세요.',3000);});
 function tradeDraw(v){
-  if(NET.traded)return;
+  if(NET.traded){tradeAfter(v);return;}
   const mp=window.MP,ps=v.players||{},oid=Object.keys(ps).find(id=>id!==mp.uid),me=ps[mp.uid]||{},op=oid?ps[oid]:null,theirs=op&&op.offer?cleanMon(op.offer):null;
-  if(me.offer&&theirs&&me.ok===offerTag(op.offer)&&op.ok===offerTag(me.offer)){NET.traded=true;doTrade(theirs);return;}
+  if(me.offer&&theirs&&me.ok===offerTag(op.offer)&&op.ok===offerTag(me.offer)){NET.traded=true;NET.tradeOid=oid;doTrade(theirs,me.offer);return;}
   page(`<div class="topbar"><h2>🤝 친구와 교환</h2></div><div class="win" style="text-align:center"><p>방 코드</p><h1 style="font-size:36px;color:#ffd23f;letter-spacing:.1em">${esc(NET.code)}</h1></div>
    <div class="win" style="margin-top:8px"><h3>상대가 내놓은 수호수</h3>${theirs?`<div class="pm">${mSVG(theirs)}<span class="i"><b>${SP[theirs.sp].name}</b> Lv.${theirs.lv} ${typeTag(SP[theirs.sp].type)}${theirs.shiny?' ✨':''}<br><small>${esc(String(op.name||'친구').slice(0,10))}의 수호수</small></span></div>`:`<p class="note">${op?'상대가 고르는 중이에요…':'친구가 들어오기를 기다려요…'}</p>`}</div>
    <div class="win" style="margin-top:8px"><h3>내가 내놓을 수호수</h3>${sv.party.length<2?'<p class="note">동료가 2마리 이상이어야 교환할 수 있어요.</p>':sv.party.map((m,i)=>`<button class="pm" data-o="${i}" style="${tradeI===i&&me.offer?'outline:4px solid #ffd23f':''}">${mSVG(m,{flip:true})}<span class="i"><b>${nameOf(m)}</b> Lv.${m.lv} ${typeTag(SP[m.sp].type)}</span>${tradeI===i&&me.offer?'✅':''}</button>`).join('')}</div>
    <button class="btn wide" id="tOk" style="margin-top:8px" ${me.offer&&theirs&&me.ok!==offerTag(op.offer)?'':'disabled'}>${me.ok&&theirs&&me.ok===offerTag(op.offer)?'상대의 확정을 기다려요…':'🤝 이 교환 확정'}</button><button class="btn gray wide" id="tX" style="margin-top:8px">나가기</button>`);
-  document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{tradeI=+b.dataset.o;mp.me(NET.code,{offer:packMon(sv.party[tradeI]),ok:0});});
-  $('#tOk').onclick=()=>mp.me(NET.code,{ok:offerTag(op.offer)});
+  document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{tradeI=+b.dataset.o;tradeSend({offer:packMon(sv.party[tradeI]),ok:0});});
+  $('#tOk').onclick=()=>{$('#tOk').disabled=true;tradeSend({ok:offerTag(op.offer)});};
   $('#tX').onclick=()=>{leaveNet();onlinePage();};
 }
-async function doTrade(m){
-  const code=NET.code,gone=sv.party.splice(tradeI,1)[0];NET.onRoom=null;tradeI=null;if(gone.held)sv.inv[gone.held]=(sv.inv[gone.held]||0)+1;
-  const rew=markCaught(m.sp);if(sv.party.length<CFG.partyMax)sv.party.push(m);else sv.box.push(m);persist();sfx('catch');
+// 교환을 마친 쪽은 done을 남기고, 상대도 done이거나 방을 나갔을 때(또는 30초 뒤) 방을 나간다.
+// 너무 빨리 나가면 상대 기기가 내 '확정'을 보기 전에 내가 사라져 한쪽만 교환되는 일이 생긴다
+function tradeAfter(v){const p=v&&v.players,o=NET.tradeOid;if(NET.tradeLeft||!p)return;if(!p[o]||p[o].done){NET.tradeLeft=true;leaveNet();}}
+async function doTrade(m,myOffer){
+  const code=NET.code,tag=offerTag(myOffer);let gi=tradeI!=null&&sv.party[tradeI]&&offerTag(packMon(sv.party[tradeI]))===tag?tradeI:sv.party.findIndex(x=>offerTag(packMon(x))===tag);if(gi<0)gi=tradeI;
+  const gone=sv.party.splice(gi,1)[0];tradeI=null;NET.tradeLeft=false;if(gone.held)sv.inv[gone.held]=(sv.inv[gone.held]||0)+1;
+  const rew=markCaught(m.sp);if(sv.party.length<CFG.partyMax)sv.party.push(m);else sv.box.push(m);persist();sfx('catch');window.MP.me(code,{done:1}).catch(()=>{});
   await ask(`<div class="scene"><h3>교환 성공!</h3>${mSVG(m)}<p>${SP[gone.sp].name}을(를) 보내고<br><b>${nameOf(m)}</b>${hj(nameOf(m),'이가')} 동료가 됐어요!</p></div>`,[{t:'좋아!',v:1}]);
   for(const r of rew)toast(`🎁 도감 ${r.n}종 달성! ${r.t} 획득!`,2500);
-  setTimeout(()=>{if(NET.code===code)leaveNet();},3000);onlinePage();
+  setTimeout(()=>{if(NET.code===code&&!NET.tradeLeft){NET.tradeLeft=true;leaveNet();}},30000);
+  if(NET.room)tradeAfter(NET.room);onlinePage();
 }
 // ════════════════════════════════════════════════
 //  추가 시스템: 지닌 물건·친밀도·날씨·각성·의뢰·수련의 탑·오답 훈련·업적·향
@@ -3347,7 +3354,7 @@ function checkAch(){if(!sv)return[];sv.ach=sv.ach||{};const got=ACH.filter(a=>!s
 function titleOfSave(){const ids=sv.ach||{},l=ACH.filter(a=>ids[a.id]);return sv.titleSel&&ids[sv.titleSel]?ACH.find(a=>a.id===sv.titleSel).n:l.length?l[l.length-1].n:'새내기 모험가';}
 function cardPage(back){
   checkAch();const acc=sv.total?Math.round(sv.ok/sv.total*100):0,got=Object.keys(sv.ach||{}).length;
-  page(`<div class="topbar"><h2>🪪 트레이너 카드</h2></div><div class="paper" style="padding:14px;line-height:1.8"><div style="display:flex;gap:10px;align-items:center">${NA_FACE_IMG?`<img src="${heroFace()}" alt="" style="width:76px;height:76px;flex:none;image-rendering:pixelated;border:3px solid #0c0f2a;border-radius:6px">`:''}${sv.party[0]?mSVG(sv.party[0],{flip:true}).replace('class="mon','style="width:84px;height:84px;flex:none" class="mon'):''}<div><b style="font-size:20px">${esc(sv.name)}</b><br><span style="color:#b02000">「${titleOfSave()}」</span><br>🏅 배지 ${Object.keys(sv.badges).length} / 12 · 📖 도감 ${Object.keys(sv.caught).length} / ${SP.length-1}</div></div><hr style="border:0;border-top:2px dashed #a08860;margin:8px 0">푼 주문 ${sv.total}개 · 성공률 ${acc}% · 최고 ${sv.maxCombo||0}연속<br>전투 승리 ${sv.wins||0}번 · 🗼 탑 ${sv.towerBest||0}층 · 📜 의뢰 ${sv.questDone||0}개 · 걸음 ${sv.stepsTotal||0}</div>
+  page(`<div class="topbar"><h2>🪪 트레이너 카드</h2></div><div class="paper" style="padding:14px;line-height:1.8"><div style="display:flex;gap:10px;align-items:center">${heroFace()?`<img src="${heroFace()}" alt="" style="width:76px;height:76px;flex:none;image-rendering:pixelated;border:3px solid #0c0f2a;border-radius:6px">`:''}${sv.party[0]?mSVG(sv.party[0],{flip:true}).replace('class="mon','style="width:84px;height:84px;flex:none" class="mon'):''}<div><b style="font-size:20px">${esc(sv.name)}</b><br><span style="color:#b02000">「${titleOfSave()}」</span><br>🏅 배지 ${Object.keys(sv.badges).length} / 12 · 📖 도감 ${Object.keys(sv.caught).length} / ${SP.length-1}</div></div><hr style="border:0;border-top:2px dashed #a08860;margin:8px 0">푼 주문 ${sv.total}개 · 성공률 ${acc}% · 최고 ${sv.maxCombo||0}연속<br>전투 승리 ${sv.wins||0}번 · 🗼 탑 ${sv.towerBest||0}층 · 📜 의뢰 ${sv.questDone||0}개 · 걸음 ${sv.stepsTotal||0}</div>
   <h3 style="margin-top:12px">🏅 업적 (${got} / ${ACH.length}) — 달성한 업적을 눌러 칭호로 쓸 수 있어요</h3>${ACH.map(a=>{const on=(sv.ach||{})[a.id];return `<button class="bag" data-ti="${a.id}" ${on?'':'disabled'}><span class="ic">${on?'🏅':'🔒'}</span><span class="i"><b>${a.n}</b><small>${a.d} · 💰 ${a.c}</small></span>${sv.titleSel===a.id?'✅':''}</button>`;}).join('')}${backBtn()}`);
   document.querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{sv.titleSel=b.dataset.ti;persist();cardPage(back);});$('#pgB').onclick=back;
 }
@@ -3944,6 +3951,7 @@ async function doorEvent(k,back){
   if(k==='hall'){P.x=back.x;P.y=back.y;P.tx=P.x;P.ty=P.y;P.dir='down';return hallEvent();}
   await enterInterior(k,back);
   if(k==='lab'&&(!sv.party.length||errandStage()===2))return labEvent();
+  if(k==='shop'&&sv.region===1&&errandStage()===1)return giveShard();
 }
 async function momEvent(){
   if(!sv.party.length)return say('엄마','수리 박사님이 기다리셔! 연구소는 집을 나가서 오른쪽이야.');
@@ -4765,8 +4773,8 @@ function moveHTML(x,i){const m=MOVES[x.id],noPP=m.pp>0&&x.pp<=0,t=TYPES[m.type],
 function chooseAction(){
   return new Promise(res=>{
     const menu=()=>{const cb=B.st.me.combo;
-      setPanel(`<div class="win" style="padding:6px 12px;font-size:14px">${battleTip()}${cb>=2?` <b style="color:#ffd23f">🔥 ${cb}연속 성공</b>`:''}</div><div class="acts"><button class="btn" id="aF">⚔️ 기술</button><button class="btn blue" id="aB">🎒 가방</button><button class="btn gray" id="aS">🔄 교체</button><button class="btn red" id="aR" ${B.kind!=='wild'?'disabled':''}>🏃 도망</button></div>`);
-      $('#aF').onclick=()=>{sv.tutN=Math.max(sv.tutN||0,1);moves();};$('#aB').onclick=()=>{if(sv.tutN===1)sv.tutN=2;bag();};$('#aS').onclick=async()=>{if(sv.party.filter(m=>m.hp>0).length<2){toast('교체할 동료가 없어요!');return;}const ok=await switchIn(false);if(ok)res({type:'switch'});else menu();};$('#aR').onclick=()=>res({type:'run'});
+      setPanel(`<div class="win" style="padding:6px 12px;font-size:14px">${battleTip()}${cb>=2?` <b style="color:#ffd23f">🔥 ${cb}연속 성공</b>`:''}</div><div class="acts"><button class="btn" id="aF">⚔️ 기술</button><button class="btn blue" id="aB">🎒 가방</button><button class="btn gray" id="aS">🔄 교체</button><button class="btn red" id="aR">🏃 도망</button></div>`);
+      $('#aF').onclick=()=>{sv.tutN=Math.max(sv.tutN||0,1);moves();};$('#aB').onclick=()=>{if(sv.tutN===1)sv.tutN=2;bag();};$('#aS').onclick=async()=>{if(sv.party.filter(m=>m.hp>0).length<2){toast('교체할 동료가 없어요!');return;}const ok=await switchIn(false);if(ok)res({type:'switch'});else menu();};$('#aR').onclick=async()=>{if(B.kind!=='wild'){pn().querySelectorAll('button').forEach(x=>x.disabled=true);await bMsg('안 돼! 승부 중에 등을 보일 수는 없어!',1200);menu();return;}res({type:'run'});};
     };
     const moves=()=>{const ms=B.me().moves;
       setPanel(`${awakenBtn()}${noPPBtn(ms)}<div class="moves">${ms.map(moveHTML).join('')}</div><div class="tchart note" style="padding:0 2px">상대: ${typeTag(SP[B.foe().sp].type)} · 약점: ${typeWeak(SP[B.foe().sp].type).map(t=>TYPES[t].n).join('·')}</div><button class="btn gray wide" id="mB">← 돌아가기</button>`);
@@ -5069,7 +5077,7 @@ function enterRegion(i,from){
   storyEnter(i);
 }
 function savePos(){sv.pos=IN?{...IN.back}:{x:P.x,y:P.y,dir:P.dir};persist();}
-function updHud(){if(!sv)return;$('#hInfo').textContent=`${REGIONS[sv.region].name} · 🏅${Object.keys(sv.badges).length} · 💰${sv.coins}`;}
+function updHud(){if(!sv)return;{const gb=$('#hGoal');if(gb)gb.classList.toggle('hot',errandStage()<3);}$('#hInfo').textContent=`${REGIONS[sv.region].name} · 🏅${Object.keys(sv.badges).length} · 💰${sv.coins}`;}
 function pressDir(d){if(D.active||busy)return;if(!held.includes(d))held.push(d);P.queued=d;}
 function releaseDir(d){held=held.filter(x=>x!==d);}
 function run(f){if(busy)return;busy=true;held=[];P.queued=null;Promise.resolve().then(f).catch(e=>console.error(e)).finally(()=>{busy=false;updHud();});}
@@ -5299,8 +5307,8 @@ function goalInfo(){
   const town='지치면 왼쪽 쉼터, 구슬·약은 가운데 상점이에요.';
   if(sv.party.length&&firstAlive(sv.party)<0)return{doo:'쉼터에 들러 동료들을 회복해요.',where:'지역 왼쪽의 쉼터 건물이에요.',tips:['회복약이 있으면 가방에서 바로 쓸 수 있어요.']};
   if(!sv.party.length)return{doo:'수리 박사님께 첫 동료를 받아요.',where:'수리 마을 연구소 안, 박사님 앞에서 확인을 눌러요.',tips:['셋 중 마음에 드는 수호수를 골라요.']};
-  if(es<=1)return{doo:'괄호 들판 상점에서 박사님 물건을 찾아와요.',where:'수리 마을 오른쪽 끝 길 → 괄호 들판 가운데 파란 지붕 상점이에요.',tips:['가는 길 풀숲에서 수호수를 잡아 동료를 늘려 봐요.']};
-  if(es===2)return{doo:'박사님께 결정 조각을 드려요.',where:'수리 마을 연구소로 돌아가요. (왼쪽 끝 길)',tips:['도감과 봉인 구슬을 받을 수 있어요.']};
+  if(es<=1)return{doo:'괄호 들판 상점에서 박사님 물건을 찾아와요.',where:'수리 마을 오른쪽 끝 길 → 괄호 들판의 파란 지붕 상점에 들어가요. 들어가면 점원이 물건을 건네줘요.',tips:['가는 길 풀숲에서 수호수를 잡아 동료를 늘려 봐요.']};
+  if(es===2)return{doo:'박사님께 결정 조각을 드려요.',where:'괄호 들판 왼쪽 끝 길 → 수리 마을 연구소에 들어가요. 들어가면 박사님이 바로 맞아 줘요.',tips:['도감과 봉인 구슬을 받을 수 있어요.']};
   let r=1;while(r<LAST_REGION&&sv.badges[r])r++;
   const way=dest=>{if(sv.region===dest)return null;const k=Math.abs(dest-sv.region),dir=dest>sv.region?'오른쪽':'왼쪽';
     return `지금 지역 ${dir} 끝 길로 나가요.${k>1?` (가는 길에 지역 ${k-1}곳을 지나요)`:''}`;};
@@ -5729,7 +5737,7 @@ cv.addEventListener('pointerdown',e=>{if(mode!=='play'||busy||D.active||P.moving
   const dx=gx-P.x,dy=gy-P.y,far=Math.abs(dx)+Math.abs(dy),mid=(M.g[P.y+Math.sign(dy)]||[])[P.x+Math.sign(dx)];
   if(far===1||(far===2&&(!dx||!dy)&&mid==='=')){e.preventDefault();P.dir=dx>0?'right':dx<0?'left':dy>0?'down':'up';interact();}
   else if(far>0)toast('가까이 가서 눌러 주세요!');});
-$('#hRun').onclick=toggleRun;$('#dlg').onclick=advance;$('#hMenu').onclick=openMenu;$('#hTeach').onclick=()=>{if(mode==='play'&&!busy)run(quickTeacher);};$('#hMap').onclick=()=>{if(busy||D.active)return;run(()=>new Promise(done=>{window._menuDone=done;mode='menu';mapPage();}));};
+$('#hRun').onclick=toggleRun;$('#hGoal').onclick=()=>{if(mode!=='play'||busy||D.active||!sv)return;run(()=>ask(goalPanel(),[{t:'알겠어요!',v:1}]));};$('#dlg').onclick=advance;$('#hMenu').onclick=openMenu;$('#hTeach').onclick=()=>{if(mode==='play'&&!busy)run(quickTeacher);};$('#hMap').onclick=()=>{if(busy||D.active)return;run(()=>new Promise(done=>{window._menuDone=done;mode='menu';mapPage();}));};
 // 지도 위 버튼은 눌린 뒤 포커스를 놓는다. 남아 있으면 스페이스·Enter가 말 걸기 대신 그 버튼을 또 누른다
 document.querySelectorAll('#hud button').forEach(b=>b.addEventListener('click',()=>b.blur()));
 $('#tStart').onclick=titleStart;$('#bTransfer').onclick=openTransfer;$('#bTeach').onclick=titleTeacher;$('#bHow').onclick=()=>howPage(()=>{renderTitle();showScr('title');});
